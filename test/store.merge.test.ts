@@ -55,6 +55,59 @@ describe("mergeModelBreakdowns — keep richest, never shrink", () => {
   });
 });
 
+describe("cacheCreation1hTokens — optional, keep-richest", () => {
+  it("keeps the max when both captures know it", () => {
+    const [merged] = mergeModelBreakdowns(
+      [model({ modelName: "m", cacheCreationTokens: 100, cacheCreation1hTokens: 60 })],
+      [model({ modelName: "m", cacheCreationTokens: 100, cacheCreation1hTokens: 40 })],
+    );
+    expect(merged.cacheCreation1hTokens).toBe(60);
+  });
+
+  it("a newer capture fills it in on a record captured before it existed", () => {
+    const [merged] = mergeModelBreakdowns(
+      [model({ modelName: "m", cacheCreationTokens: 100 })],
+      [model({ modelName: "m", cacheCreationTokens: 100, cacheCreation1hTokens: 30 })],
+    );
+    expect(merged.cacheCreation1hTokens).toBe(30);
+  });
+
+  it("stays absent (unknown) when neither capture knows it", () => {
+    const [merged] = mergeModelBreakdowns(
+      [model({ modelName: "m", cacheCreationTokens: 100 })],
+      [model({ modelName: "m", cacheCreationTokens: 100 })],
+    );
+    expect(merged).not.toHaveProperty("cacheCreation1hTokens");
+  });
+
+  it("is not counted in totalTokens (it is a subset of cacheCreationTokens)", () => {
+    const record = daily("2026-06-28", [
+      model({ modelName: "m", cacheCreationTokens: 100, cacheCreation1hTokens: 70 }),
+    ]);
+    expect(record.totals.totalTokens).toBe(100);
+    expect(record.totals.cacheCreation1hTokens).toBe(70);
+  });
+
+  it("rolls up only when every model line knows it", () => {
+    const known = model({ modelName: "a", cacheCreationTokens: 10, cacheCreation1hTokens: 5 });
+    const unknown = model({ modelName: "b", cacheCreationTokens: 10 });
+    expect(daily("2026-06-28", [known, unknown]).totals).not.toHaveProperty(
+      "cacheCreation1hTokens",
+    );
+  });
+
+  it("dailyContentEqual sees a change in it, so the backfill is written", () => {
+    const before = daily("2026-06-28", [model({ modelName: "m", cacheCreationTokens: 100 })]);
+    const after = mergeDailyRecord(
+      before,
+      daily("2026-06-28", [
+        model({ modelName: "m", cacheCreationTokens: 100, cacheCreation1hTokens: 30 }),
+      ]),
+    );
+    expect(dailyContentEqual(before, after)).toBe(false);
+  });
+});
+
 describe("mergeDailyRecord", () => {
   it("a later capture with fewer tokens never shrinks the stored counts", () => {
     const existing = daily("2026-06-28", [model({ modelName: "m", inputTokens: 1000, cost: 4 })], {

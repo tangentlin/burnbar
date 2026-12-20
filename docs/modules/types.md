@@ -46,7 +46,7 @@ Two families share this file. The **archive records** (`DailyRecord`, `SessionRe
 
 | Type | Purpose | File |
 |------|---------|------|
-| `TokenCounts` | the five ccusage token counts (`totalTokens` = Σ other four) | [types.ts:77-83](../../src/types.ts#L77-L83) |
+| `TokenCounts` | the five ccusage token counts (`totalTokens` = Σ other four), plus the optional `cacheCreation1hTokens` subset of cache writes | [types.ts:79-90](../../src/types.ts#L79-L90) |
 | `ModelBreakdown` | per-model line: `TokenCounts` + `modelName` + `cost` | [types.ts:86-89](../../src/types.ts#L86-L89) |
 | `RecordTotals` | record rollup: `TokenCounts` + `totalCost` | [types.ts:92-94](../../src/types.ts#L92-L94) |
 | `DailyRecord` / `SessionRecord` | durable archive records | [types.ts:100-122](../../src/types.ts#L100-L122) |

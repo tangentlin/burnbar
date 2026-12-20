@@ -25,6 +25,8 @@ export type CcusageModelBreakdown = {
   outputTokens: number;
   cacheCreationTokens: number;
   cacheReadTokens: number;
+  /** 1-hour cache writes, a subset of cacheCreationTokens. Omitted when zero (ccusage >= 20.1). */
+  cacheCreation1hTokens?: number;
   cost: number;
 };
 
@@ -80,6 +82,11 @@ export type TokenCounts = {
   cacheCreationTokens: number;
   cacheReadTokens: number;
   totalTokens: number;
+  /**
+   * The 1-hour-TTL share of cacheCreationTokens (not added to totalTokens).
+   * Absent on records captured before ccusage 20.1, where it is unknown, not 0.
+   */
+  cacheCreation1hTokens?: number;
 };
 
 /** A per-model line in an archive record: token counts plus the priced cost. */

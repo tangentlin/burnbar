@@ -120,7 +120,8 @@ const CCUSAGE_CLI = require.resolve("ccusage/src/cli.js");
 const { stdout } = await execFileAsync(
   process.execPath,
   [CCUSAGE_CLI, "daily", "--json", "--mode", "calculate", "-z", tz],
-  { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, maxBuffer: 256 * 1024 * 1024 },
+  // CCUSAGE_TELEMETRY_DISABLED: ccusage >= 20.1 phones home by default (see ccusageEnv).
+  { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", CCUSAGE_TELEMETRY_DISABLED: "1" }, maxBuffer: 256 * 1024 * 1024 },
 );
 const report = JSON.parse(stdout); // { daily: [{ period, agent, totalTokens, totalCost, modelBreakdowns, metadata }], totals }
 ```
