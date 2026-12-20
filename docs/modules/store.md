@@ -23,8 +23,8 @@ Module-private: `tokenTotal`/`mergeModelLine` (the per-line max rule), `earliest
 
 ## Responsibilities
 
-- Merge per-model lists by `max()` of every token field, with cost following the larger-total snapshot. — [mergeModelLine/mergeModelBreakdowns](../../src/store.ts#L33-L66)
-- Derive record totals as the rollup of merged lines (`totals = Σ models`). — [rollupTotals](../../src/store.ts#L69)
+- Merge per-model lists by `max()` of every token field, with cost following the larger-total snapshot. The optional `cacheCreation1hTokens` (schema v2) merges by `maxKnown`, so a pre-v2 line (absent = unknown) is backfilled, never zeroed. — [mergeModelLine/mergeModelBreakdowns](../../src/store.ts#L38-L80)
+- Derive record totals as the rollup of merged lines (`totals = Σ models`); the 1h cache-write total is set only when every line knows it. — [rollupTotals](../../src/store.ts#L87)
 - Merge daily/session records: union models, keep `firstCapturedAt`, advance `lastCapturedAt`. — [store.ts:107-141](../../src/store.ts#L107-L141)
 - Provide a timestamp-free content equality (the dirty check) so unchanged re-captures don't rewrite files. — [store.ts:143-183](../../src/store.ts#L143-L183)
 - Persist any payload via serialize → write temp → rename, cleaning up orphan temps on failure. — [atomicWriteJson](../../src/store.ts#L203)
@@ -75,7 +75,7 @@ Sessions load **every** shard into one map before writing so a session crossing 
 
 ## Extension Points
 
-- Bump `ARCHIVE_SCHEMA_VERSION` and add migration on the `isSchemaCompatible` path when the on-disk shape changes. — [store.ts:11-13](../../src/store.ts#L11-L13), [store.ts:287](../../src/store.ts#L287)
+- Bump `ARCHIVE_SCHEMA_VERSION` and add migration on the `isSchemaCompatible` path when the on-disk shape changes (v2 was additive, so it needed no migration — the bump only stops older builds from writing). — [store.ts:11-16](../../src/store.ts#L11-L16), [store.ts:287](../../src/store.ts#L287)
 - Inject `AtomicWriteDeps` to test the rename-failure path or to swap IO backends. — [store.ts:189-199](../../src/store.ts#L189-L199)
 - New record kinds reuse `mergeModelBreakdowns` + `rollupTotals`; keep them pure so the guarantee stays unit-tested off-disk.
 

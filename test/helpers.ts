@@ -13,6 +13,9 @@ export function model(partial: Partial<ModelBreakdown> & { modelName: string }):
     outputTokens,
     cacheCreationTokens,
     cacheReadTokens,
+    ...(partial.cacheCreation1hTokens === undefined
+      ? {}
+      : { cacheCreation1hTokens: partial.cacheCreation1hTokens }),
     totalTokens:
       partial.totalTokens ?? inputTokens + outputTokens + cacheCreationTokens + cacheReadTokens,
     cost: partial.cost ?? 0,

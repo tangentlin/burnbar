@@ -41,9 +41,18 @@ const CCUSAGE_CLI = require
  */
 export type CcusageRunner = (args: string[]) => Promise<string>;
 
+/**
+ * Environment for the ccusage child process. ELECTRON_RUN_AS_NODE makes the
+ * Electron binary act as Node. ccusage >= 20.1 sends anonymous usage telemetry
+ * by default; Burnbar promises nothing leaves the device, so it is switched off.
+ */
+export function ccusageEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return { ...parent, ELECTRON_RUN_AS_NODE: "1", CCUSAGE_TELEMETRY_DISABLED: "1" };
+}
+
 export const defaultCcusageRunner: CcusageRunner = async (args) => {
   const { stdout } = await execFileAsync(process.execPath, [CCUSAGE_CLI, ...args], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    env: ccusageEnv(process.env),
     // All-time, all-agents JSON can be large; give it generous headroom.
     maxBuffer: 256 * 1024 * 1024,
   });
@@ -78,7 +87,8 @@ export async function runSessionReport(
 
 // Mirror ccusage's per-model line into an archive ModelBreakdown. totalTokens is
 // recomputed from the four components so the totals = Σ models invariant holds
-// even if a future ccusage build omits or rounds it.
+// even if a future ccusage build omits or rounds it. ccusage omits
+// cacheCreation1hTokens when it is zero, so absence here means 0.
 function normalizeModels(row: CcusageRow): ModelBreakdown[] {
   return row.modelBreakdowns.map((model) => ({
     modelName: model.modelName,
@@ -86,6 +96,7 @@ function normalizeModels(row: CcusageRow): ModelBreakdown[] {
     outputTokens: model.outputTokens,
     cacheCreationTokens: model.cacheCreationTokens,
     cacheReadTokens: model.cacheReadTokens,
+    cacheCreation1hTokens: model.cacheCreation1hTokens ?? 0,
     totalTokens:
       model.inputTokens + model.outputTokens + model.cacheCreationTokens + model.cacheReadTokens,
     cost: model.cost,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  ccusageEnv,
   normalizeDailyReport,
   normalizeSessionReport,
   runDailyReport,
@@ -34,6 +35,14 @@ describe("normalizeDailyReport", () => {
     expect(records[1].models).toHaveLength(2);
     expect(records[1].totals.totalTokens).toBe(10000);
     expect(records[1].totals.totalCost).toBeCloseTo(3.25, 10);
+  });
+
+  it("carries 1h cache writes, defaulting to 0 when ccusage omits the zero", () => {
+    const opus = records[1].models.find((m) => m.modelName === "claude-opus-4-8");
+    const codex = records[1].models.find((m) => m.modelName === "gpt-5-codex");
+    expect(opus?.cacheCreation1hTokens).toBe(40);
+    expect(codex?.cacheCreation1hTokens).toBe(0);
+    expect(records[1].totals.cacheCreation1hTokens).toBe(40);
   });
 
   it("recomputes each model's totalTokens from its four components", () => {
@@ -108,5 +117,20 @@ describe("runDailyReport", () => {
       "America/New_York",
     ]);
     expect(report.totals.totalCost).toBe(4.75);
+  });
+});
+
+describe("ccusageEnv", () => {
+  it("runs Electron as Node and turns off ccusage telemetry", () => {
+    const env = ccusageEnv({ PATH: "/bin" });
+    expect(env).toEqual({
+      PATH: "/bin",
+      ELECTRON_RUN_AS_NODE: "1",
+      CCUSAGE_TELEMETRY_DISABLED: "1",
+    });
+  });
+
+  it("cannot be re-enabled by an inherited CCUSAGE_TELEMETRY_DISABLED=0", () => {
+    expect(ccusageEnv({ CCUSAGE_TELEMETRY_DISABLED: "0" }).CCUSAGE_TELEMETRY_DISABLED).toBe("1");
   });
 });

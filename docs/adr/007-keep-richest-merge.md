@@ -12,7 +12,7 @@ The archive ([ADR-006](./006-durable-usage-archive.md)) is fed by repeated ccusa
 
 Merge every record and every per-model line by a single rule (the pure functions in [store.ts](../../src/store.ts)):
 
-1. For each token field, keep `max(existing, incoming)` — a purge can never reduce a stored count.
+1. For each token field, keep `max(existing, incoming)` — a purge can never reduce a stored count. A field older captures may lack (`cacheCreation1hTokens`, schema v2) treats absence as *unknown*: it takes the max of whichever sides know it and stays absent only when neither does; the record rollup reports it only when every model line knows it.
 2. A model's `cost` follows the snapshot with the larger token total; ties break to the later capture (prices can change retroactively, but counts are ground truth).
 3. Record totals are always the rollup of the merged model lines (`totals = Σ models`).
 4. `firstCapturedAt` is preserved; `lastCapturedAt` advances. New date / model / session keys are added; existing ones are merged, never replaced wholesale.

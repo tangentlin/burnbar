@@ -39,6 +39,7 @@
           "inputTokens": 2000,
           "outputTokens": 600,
           "cacheCreationTokens": 100,
+          "cacheCreation1hTokens": 40,
           "cacheReadTokens": 5300,
           "cost": 2.25
         },

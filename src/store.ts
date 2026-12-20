@@ -10,7 +10,10 @@ import type {
 
 // Bump when the on-disk record shape changes; a reader seeing an older version
 // in manifest.json must migrate before merging. See docs/adr for the rationale.
-export const ARCHIVE_SCHEMA_VERSION = 1;
+// v2 adds the optional `cacheCreation1hTokens`; v1 records read as-is (field
+// absent = unknown). The bump stops an older build, whose merge would drop the
+// field, from writing into a v2 archive.
+export const ARCHIVE_SCHEMA_VERSION = 2;
 
 // --- Pure merge logic ("keep richest, never shrink") ----------------------
 //
@@ -30,6 +33,15 @@ function tokenTotal(t: {
   return t.inputTokens + t.outputTokens + t.cacheCreationTokens + t.cacheReadTokens;
 }
 
+// Keep-richest for a count that older captures may lack: absent means unknown,
+// so it only stays absent when neither side knows it.
+function maxKnown(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined) {
+    return b;
+  }
+  return b === undefined ? a : Math.max(a, b);
+}
+
 function mergeModelLine(a: ModelBreakdown, b: ModelBreakdown): ModelBreakdown {
   const inputTokens = Math.max(a.inputTokens, b.inputTokens);
   const outputTokens = Math.max(a.outputTokens, b.outputTokens);
@@ -38,12 +50,14 @@ function mergeModelLine(a: ModelBreakdown, b: ModelBreakdown): ModelBreakdown {
   // Cost tracks the snapshot with the larger token total; a tie keeps the later
   // capture (b) so a retroactive re-price wins while counts hold steady.
   const cost = tokenTotal(a) > tokenTotal(b) ? a.cost : b.cost;
+  const cacheCreation1hTokens = maxKnown(a.cacheCreation1hTokens, b.cacheCreation1hTokens);
   return {
     modelName: a.modelName,
     inputTokens,
     outputTokens,
     cacheCreationTokens,
     cacheReadTokens,
+    ...(cacheCreation1hTokens === undefined ? {} : { cacheCreation1hTokens }),
     totalTokens: inputTokens + outputTokens + cacheCreationTokens + cacheReadTokens,
     cost,
   };
@@ -65,7 +79,11 @@ export function mergeModelBreakdowns(
   return [...byName.values()].sort((x, y) => x.modelName.localeCompare(y.modelName));
 }
 
-/** Record totals are always the rollup of the merged model lines (totals = Σ models). */
+/**
+ * Record totals are always the rollup of the merged model lines (totals = Σ models).
+ * The 1h cache-write total is only reported when every model line knows it;
+ * a partial sum would understate it.
+ */
 export function rollupTotals(models: ModelBreakdown[]): RecordTotals {
   const totals: RecordTotals = {
     inputTokens: 0,
@@ -82,6 +100,12 @@ export function rollupTotals(models: ModelBreakdown[]): RecordTotals {
     totals.cacheReadTokens += model.cacheReadTokens;
     totals.totalTokens += model.totalTokens;
     totals.totalCost += model.cost;
+  }
+  if (models.length > 0 && models.every((model) => model.cacheCreation1hTokens !== undefined)) {
+    totals.cacheCreation1hTokens = models.reduce(
+      (sum, model) => sum + (model.cacheCreation1hTokens ?? 0),
+      0,
+    );
   }
   return totals;
 }
@@ -154,6 +178,7 @@ function modelsEqual(a: ModelBreakdown[], b: ModelBreakdown[]): boolean {
       model.outputTokens === other.outputTokens &&
       model.cacheCreationTokens === other.cacheCreationTokens &&
       model.cacheReadTokens === other.cacheReadTokens &&
+      model.cacheCreation1hTokens === other.cacheCreation1hTokens &&
       model.cost === other.cost
     );
   });
@@ -245,7 +270,7 @@ export class ArchiveStore {
   private readonly sessionsDir: string;
   private readonly manifestPath: string;
 
-  constructor(private readonly baseDir: string) {
+  constructor(baseDir: string) {
     this.dailyDir = path.join(baseDir, "daily");
     this.sessionsDir = path.join(baseDir, "sessions");
     this.manifestPath = path.join(baseDir, "manifest.json");

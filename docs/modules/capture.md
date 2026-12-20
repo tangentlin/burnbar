@@ -22,9 +22,9 @@ The only data-ingestion module: invokes the bundled ccusage CLI (via a dependenc
 ## Responsibilities
 
 - Resolve the ccusage CLI entry via `createRequire(...).resolve("ccusage/src/cli.js")`. — [capture.ts:23-24](../../src/capture.ts#L23-L24)
-- Spawn ccusage through the current runtime (`process.execPath`) with `ELECTRON_RUN_AS_NODE=1` and a 256 MiB stdout buffer — wrapped behind `CcusageRunner` so tests inject a fixture. — [capture.ts:33-40](../../src/capture.ts#L33-L40)
+- Spawn ccusage through the current runtime (`process.execPath`) with a 256 MiB stdout buffer and the env from `ccusageEnv` (`ELECTRON_RUN_AS_NODE=1`, plus `CCUSAGE_TELEMETRY_DISABLED=1` because ccusage ≥ 20.1 reports usage telemetry by default and Burnbar sends nothing off-device) — wrapped behind `CcusageRunner` so tests inject a fixture. — [capture.ts:43-60](../../src/capture.ts#L43-L60)
 - Run the `daily` and `session` subcommands (timezone-pinned via `-z`) and parse their JSON. — [capture.ts:52-66](../../src/capture.ts#L52-L66)
-- Normalize rows into `DailyRecord[]` / `SessionRecord[]`, recomputing per-model `totalTokens` and rolling up record totals. — [capture.ts:71-121](../../src/capture.ts#L71-L121)
+- Normalize rows into `DailyRecord[]` / `SessionRecord[]`, recomputing per-model `totalTokens` and rolling up record totals; ccusage omits a zero `cacheCreation1hTokens`, so it normalizes to `0`. — [capture.ts:71-121](../../src/capture.ts#L71-L121)
 - Derive the tray-facing `UsageData` (today + grand total) from the same daily report. — [capture.ts:124-130](../../src/capture.ts#L124-L130)
 - Report the ccusage package version recorded in the archive manifest. — [capture.ts:43-50](../../src/capture.ts#L43-L50)
 
