@@ -134,7 +134,7 @@ jobs:
           version="${GITHUB_REF_NAME}"
           assets="$(gh release view "$version" --json assets -q '.assets[].name')"
           missing=()
-          for f in release/*.dmg release/*.zip release/latest-mac.yml; do
+          for f in release/*.dmg release/*.zip release/*.blockmap release/latest-mac.yml; do
             if ! grep -qxF "$(basename "$f")" <<< "$assets"; then
               missing+=("$f")
             fi

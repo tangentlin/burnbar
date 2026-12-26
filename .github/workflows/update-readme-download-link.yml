@@ -83,4 +83,7 @@ jobs:
             exit 0
           fi
           git commit -m "docs: point README download link at ${{ github.event.release.tag_name }}"
+          # release.yml pushes its CHANGELOG.md commit to main at about the same
+          # time when a release is published mid-build; replay onto it.
+          git pull --rebase origin main
           git push origin HEAD:main
