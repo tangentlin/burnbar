@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.10.1] - 2026-12-26
+
+## What's Changed
+* ci(release): move release job from macos-14 to macos-15 by @tangentlin in https://github.com/tangentlin/burnbar/pull/76
+
+
+**Full Changelog**: https://github.com/tangentlin/burnbar/compare/v0.10.0...v0.10.1
+
 ## [v0.9.0] - 2026-07-14
 
 ## What's Changed
